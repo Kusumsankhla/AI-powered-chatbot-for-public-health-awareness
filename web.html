@@ -1,0 +1,253 @@
+const express = require("express");
+const bodyParser = require("body-parser");
+
+const app = express();
+app.use(bodyParser.json());
+
+// Serve main HTML page
+app.get("/", (req, res) => {
+  res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rural Health Awareness Chatbot</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body {
+  font-family: Arial, sans-serif;
+  background: url('https://images.unsplash.com/photo-1505751172876-fa1923c5c528?ixlib=rb-4.0.3&q=80&fm=jpg') no-repeat center center fixed;
+  background-size: cover;
+  color: #fff;
+}
+
+header {
+  background: rgba(11,140,140,0.85);
+  padding: 20px;
+  text-align:center;
+  font-size:24px;
+  font-weight:bold;
+}
+
+/* Horizontal Slide Container */
+.slider-container {
+  max-width: 900px;
+  margin: 40px auto;
+  overflow: hidden;
+  border-radius: 12px;
+  position: relative;
+  background: rgba(0,0,0,0.4);
+}
+
+.slides {
+  display: flex;
+  transition: transform 1s ease-in-out;
+  width: 400%; /* 4 slides */
+}
+
+.slide {
+  min-width: 100%;
+  height: 300px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  text-align: center;
+  color: #fff;
+}
+
+.slide-text {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  background: rgba(0,0,0,0.5);
+  padding: 15px;
+  border-radius: 10px;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* Chatbox */
+.chatbox {
+  width:90%;
+  max-width:400px;
+  margin:20px auto;
+  background: rgba(11,140,140,0.85);
+  padding:20px;
+  border-radius:12px;
+  color:#fff;
+}
+
+.chat-log {
+  height:200px;
+  overflow-y:auto;
+  background:#fff;
+  color:#000;
+  padding:10px;
+  border-radius:8px;
+  margin-bottom:10px;
+}
+
+input, select, button { margin-top:10px; padding:8px; width:100%; border-radius:6px; border:none; }
+button { cursor:pointer; }
+.voice-btn { background:#0ff; color:#000; font-weight:bold; margin-top:5px; }
+
+/* Popup */
+.popup { display:none; position:fixed; top:20%; left:50%; transform:translateX(-50%); background:#222; color:#fff; padding:20px; border-radius:12px; z-index:1000; }
+
+footer { text-align:center; margin:40px; font-size:14px; color:#fff; }
+footer a { color:#0ff; text-decoration:none; }
+
+/* Responsive */
+@media(max-width:600px){
+  .slide-text{ font-size:16px; bottom:10px; left:10px; padding:8px; }
+}
+</style>
+</head>
+<body>
+
+<header>🌍 Rural Health Awareness Chatbot</header>
+
+<div class="slider-container">
+  <div class="slides" id="slides">
+    <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1584036561566-baf8f5f1b144?ixlib=rb-4.0.3&q=80&fm=jpg'); background-size:cover;">
+      <div class="slide-text">🧼 Prevention: Wash hands frequently with soap.</div>
+    </div>
+    <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1580281657521-efc12c3cb2ba?ixlib=rb-4.0.3&q=80&fm=jpg'); background-size:cover;">
+      <div class="slide-text">😷 Precautions: Wear masks in crowded places.</div>
+    </div>
+    <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1584467735815-94f4e6a9fb9b?ixlib=rb-4.0.3&q=80&fm=jpg'); background-size:cover;">
+      <div class="slide-text">💉 Awareness: Keep vaccination schedule up-to-date.</div>
+    </div>
+    <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1544005313-94ddf0286df2?ixlib=rb-4.0.3&q=80&fm=jpg'); background-size:cover;">
+      <div class="slide-text">🥗 Community Health: Eat nutritious food & drink clean water.</div>
+    </div>
+  </div>
+</div>
+
+<div class="chatbox">
+  <h3>💬 Chatbot</h3>
+  <div class="chat-log" id="chat-log"></div>
+  <select id="lang">
+    <option value="en">English</option>
+    <option value="hi">हिन्दी (Hindi)</option>
+    <option value="or">ଓଡ଼ିଆ (Odia)</option>
+    <option value="te">తెలుగు (Telugu)</option>
+  </select>
+  <input type="text" id="message" placeholder="Type health query..." />
+  <button onclick="sendMessage()">Send</button>
+  <button class="voice-btn" onclick="startVoice()">🎤 Voice Chat</button>
+  <button onclick="window.open('https://wa.me/1234567890','_blank')">WhatsApp</button>
+  <button onclick="window.open('sms:+1234567890','_blank')">SMS</button>
+</div>
+
+<div class="popup" id="popup">🌐 World Health Awareness: Stay safe and informed!</div>
+
+<footer>
+<strong>Background Image Download:</strong> <a href="https://unsplash.com/photos/1505751172876-fa1923c5c528" target="_blank">Click here</a>
+<br>
+<strong>Slide Image Sources:</strong>
+<ul>
+<li><a href="https://unsplash.com/photos/1584036561566-baf8f5f1b144" target="_blank">Handwashing</a></li>
+<li><a href="https://unsplash.com/photos/1580281657521-efc12c3cb2ba" target="_blank">Masks</a></li>
+<li><a href="https://unsplash.com/photos/1584467735815-94f4e6a9fb9b" target="_blank">Vaccinations</a></li>
+<li><a href="https://unsplash.com/photos/1544005313-94ddf0286df2" target="_blank">Nutrition</a></li>
+</ul>
+</footer>
+
+<script>
+  // Horizontal slide animation
+  const slidesContainer = document.getElementById("slides");
+  let currentSlide = 0;
+  function moveSlides(){
+    currentSlide++;
+    if(currentSlide >= 4) currentSlide=0;
+    slidesContainer.style.transform = "translateX(-"+(currentSlide*100)+"%)";
+    setTimeout(moveSlides,30000); // 30s
+  }
+  moveSlides();
+
+  // Popup every 2 minutes
+  function showPopup(){
+    const popup = document.getElementById("popup");
+    popup.style.display = "block";
+    setTimeout(()=>popup.style.display="none",10000);
+  }
+  setInterval(showPopup,120000);
+
+  // Chatbot
+  async function sendMessage(){
+    const msg = document.getElementById("message").value.trim();
+    const lang = document.getElementById("lang").value;
+    if(!msg) return;
+    const chatLog = document.getElementById("chat-log");
+    chatLog.innerHTML += '<div><b>You:</b> '+msg+'</div>';
+    document.getElementById("message").value = "";
+
+    try{
+      const res = await fetch("/chat",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({message: msg, lang})
+      });
+      const data = await res.json();
+      chatLog.innerHTML += '<div><b>Bot:</b> '+data.reply+'</div>';
+      chatLog.scrollTop = chatLog.scrollHeight;
+      speak(data.reply);
+    }catch(err){
+      chatLog.innerHTML += '<div><b>Bot:</b> Server error</div>';
+    }
+  }
+
+  // Voice chat
+  function startVoice(){
+    if(!('webkitSpeechRecognition' in window)){
+      alert("Your browser does not support speech recognition");
+      return;
+    }
+    const recognition = new webkitSpeechRecognition();
+    recognition.lang = document.getElementById("lang").value==='hi'?'hi-IN':
+                      document.getElementById("lang").value==='or'?'or-IN':
+                      document.getElementById("lang").value==='te'?'te-IN':'en-US';
+    recognition.start();
+    recognition.onresult = function(event){
+      const transcript = event.results[0][0].transcript;
+      document.getElementById("message").value = transcript;
+      sendMessage();
+    }
+  }
+
+  // Speech synthesis
+  function speak(text){
+    if('speechSynthesis' in window){
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = document.getElementById("lang").value==='hi'?'hi-IN':
+                   document.getElementById("lang").value==='or'?'or-IN':
+                   document.getElementById("lang").value==='te'?'te-IN':'en-US';
+      speechSynthesis.speak(utter);
+    }
+  }
+</script>
+
+</body>
+</html>`);
+});
+
+// Chatbot endpoint
+app.post("/chat",(req,res)=>{
+  const {message,lang}=req.body;
+  let reply="Sorry, I don’t understand. Can you rephrase?";
+
+  const responses={
+    en:{fever:"A fever may indicate infection. Drink fluids and rest.",vaccine:"Vaccines save lives. Check your local health center."},
+    hi:{fever:"बुखार संक्रमण का संकेत हो सकता है। तरल पदार्थ लें और आराम करें।",vaccine:"टीकाकरण जीवन बचाता है। अपने स्थानीय स्वास्थ्य केंद्र से संपर्क करें।"},
+    or:{fever:"ଜ୍ୱର ସଂକ୍ରମଣର ଲକ୍ଷଣ ହୋଇପାରେ। ପାଣି ପିଉନ୍ତୁ ଏବଂ ବିଶ୍ରାମ କରନ୍ତୁ।",vaccine:"ଟୀକାକରଣ ଜୀବନ ବଞ୍ଚାଏ। ସ୍ଥାନୀୟ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର ସହ ସମ୍ପର୍କ କରନ୍ତୁ।"},
+    te:{fever:"జ్వరం ఇన్ఫెక్షన్ లక్షణం కావచ్చు. ద్రవాలు తాగి విశ్రాంతి తీసుకోండి.",vaccine:"టీకాలు జీవితాన్ని రక్షిస్తాయి. స్థానిక ఆరోగ్య కేంద్రాన్ని సంప్రదించండి."}
+  };
+
+  const msgLower = message.toLowerCase();
+  if(msgLower.includes("fever")) reply = responses[lang].fever;
+  if(msgLower.includes("vaccine")) reply = responses[lang].vaccine;
+
+  res.json({reply

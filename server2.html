@@ -1,0 +1,223 @@
+// server.js
+const express = require("express");
+const bodyParser = require("body-parser");
+const twilio = require("twilio");
+
+const app = express();
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
+// ---- Twilio Config (replace with your credentials) ----
+const accountSid = "YOUR_TWILIO_SID";
+const authToken = "YOUR_TWILIO_AUTH";
+const twilioClient = twilio(accountSid, authToken);
+const twilioPhone = "YOUR_TWILIO_PHONE_NUMBER"; // e.g. +1234567890
+
+// ---- Serve Website ----
+app.get("/", (req, res) => {
+  res.send(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI HealthMate — Multilingual Demo</title>
+  <style>
+    :root{--blue:#2e90ff;--bg:#f6f9fb;--card:#ffffff;--muted:#6b7280;--accent:#10b981}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Arial; margin:0; color:#0f172a; background:linear-gradient(180deg,var(--bg),#ffffff)}
+    .nav{display:flex;align-items:center;justify-content:space-between;padding:12px 28px;background:#fff;box-shadow:0 2px 6px rgba(16,24,40,0.05);position:sticky;top:0;z-index:10}
+    .logo{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--blue)}
+    .nav-links{display:flex;gap:12px;align-items:center}
+    .btn{padding:8px 12px;border-radius:8px;background:linear-gradient(90deg,var(--accent),#34d399);color:#fff;border:0;cursor:pointer}
+    .container{padding:28px 6%}
+    .hero{display:grid;grid-template-columns:1fr 420px;gap:32px;align-items:center;padding:24px 0;min-height:360px}
+    .hero h1{font-size:38px;line-height:1.02;margin:0 0 12px}
+    .hero p{color:var(--muted);font-size:16px;margin:0 0 18px}
+    .features{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+    .feature{background:var(--card);padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(15,23,42,0.04)}
+    .chat-panel{border-radius:12px;border:1px solid #edf2f7;padding:12px;background:#fff}
+    .chat-body{height:260px;overflow:auto;padding:8px}
+    .chat-msg{display:block;padding:10px;margin:8px 0;border-radius:10px;max-width:86%}
+    .chat-msg.user{margin-left:auto;background:linear-gradient(90deg,#10b981,#34d399);color:#fff}
+    .chat-msg.bot{background:#f1f5f9;color:#0f172a}
+    .controls{display:flex;gap:8px;margin-top:10px}
+    select,input[type=text]{padding:8px;border-radius:8px;border:1px solid #e6edf6}
+    .external-links{margin-top:12px;display:flex;gap:10px;justify-content:center}
+    .link-btn{padding:8px 14px;border-radius:8px;background:#25d366;color:#fff;text-decoration:none;font-weight:600}
+    .sms-btn{background:#2e90ff}
+    @media (max-width:900px){.hero{grid-template-columns:1fr;}.hero img{display:none}}
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="logo"><div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--blue),#6fb3ff)"></div><span>AI HealthMate</span></div>
+    <div class="nav-links">
+      <label for="lang">Language</label>
+      <select id="lang">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="es">Español (Spanish)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+      </select>
+      <button class="btn" id="startChat">Start Chat</button>
+    </div>
+  </nav>
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1 id="title">Smart Health Guidance, Anytime, Anywhere</h1>
+        <p id="subtitle">Get intelligent health guidance through our AI-powered multilingual chatbot. Describe symptoms in your language.</p>
+        <div class="features">
+          <div class="feature">💬 <strong>AI-Powered Chat</strong></div>
+          <div class="feature">🧠 <strong>Symptom Analysis</strong></div>
+          <div class="feature">🔒 <strong>Secure & Private</strong></div>
+        </div>
+      </div>
+      <div>
+        <div class="chat-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div><strong>AI HealthMate</strong><div style="font-size:12px;color:var(--muted)">Symptom checker & guidance</div></div>
+            <div style="font-size:12px;color:var(--muted)">Mode: Live</div>
+          </div>
+          <div class="chat-body" id="chatBody">
+            <div class="chat-msg bot">Hi — tell me your main symptom (e.g., fever, cough).</div>
+          </div>
+          <div class="controls">
+            <input id="chatInput" type="text" placeholder="Describe your symptoms..." />
+            <button id="sendBtn" class="btn">Send</button>
+            <button id="voiceBtn" class="btn">🎤</button>
+          </div>
+        </div>
+        <!-- WhatsApp & SMS buttons -->
+        <div class="external-links">
+          <a id="waLink" class="link-btn" target="_blank">💬 Chat on WhatsApp</a>
+          <a id="smsLink" class="link-btn sms-btn">📱 Chat via SMS</a>
+        </div>
+      </div>
+    </section>
+    <section style="margin-top:22px">
+      <h3>Important Medical Disclaimer</h3>
+      <p>This AI assistant is not a replacement for professional medical advice. Always consult a doctor for serious conditions.</p>
+    </section>
+  </main>
+  <script>
+    const chatBody = document.getElementById("chatBody");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+
+    // Twilio number (replace with your real number)
+    const twilioNumber = "${twilioPhone}";
+
+    // WhatsApp & SMS links
+    document.getElementById("waLink").href = "https://wa.me/" + twilioNumber.replace("+","");
+    document.getElementById("smsLink").href = "sms:" + twilioNumber;
+
+    function appendMessage(text, sender){
+      const div = document.createElement("div");
+      div.className = "chat-msg " + sender;
+      div.innerText = text;
+      chatBody.appendChild(div);
+      chatBody.scrollTop = chatBody.scrollHeight;
+      if(sender==="bot") speak(text);
+    }
+
+    sendBtn.onclick = async () => {
+      const msg = chatInput.value.trim();
+      if(!msg) return;
+      appendMessage(msg,"user");
+      chatInput.value="";
+      const res = await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({msg})});
+      const data = await res.json();
+      appendMessage(data.reply,"bot");
+    };
+
+    // Voice Input
+    let recognition;
+    if("webkitSpeechRecognition" in window){
+      recognition = new webkitSpeechRecognition();
+      recognition.lang="en-US";
+      recognition.onresult = (e)=>{
+        chatInput.value = e.results[0][0].transcript;
+      }
+    }
+    voiceBtn.onclick=()=> recognition && recognition.start();
+
+    // Voice Output
+    function speak(text){
+      if("speechSynthesis" in window){
+        const utter = new SpeechSynthesisUtterance(text);
+        speechSynthesis.speak(utter);
+      }
+    }
+  </script>
+</body>
+</html>`);
+});
+
+// ---- Chatbot Logic ----
+function generateReply(msg){
+  msg = msg.toLowerCase();
+  if(msg.includes("fever")) return "Fever can be caused by infections. Stay hydrated and monitor temperature.";
+  if(msg.includes("cough")) return "A cough may be viral or allergic. If persistent >2 weeks, see a doctor.";
+  if(msg.includes("headache")) return "For headaches, rest, hydration, and OTC pain relief may help.";
+  if(msg.includes("breath")) return "If you are having difficulty breathing, seek emergency care immediately.";
+  return "Thanks — monitor symptoms, rest, fluids, and contact a healthcare provider if symptoms worsen.";
+}
+
+app.post("/chat",(req,res)=>{
+  const { msg } = req.body;
+  const reply = generateReply(msg);
+  res.json({ reply });
+});
+
+// ---- SMS Outbound ----
+app.post("/send-sms", async (req,res)=>{
+  const { to, message } = req.body;
+  try{
+    const sms = await twilioClient.messages.create({
+      body: message,
+      from: twilioPhone,
+      to: to
+    });
+    res.json({ success:true, sid:sms.sid });
+  }catch(e){ res.status(500).json({ error:e.message }); }
+});
+
+// ---- WhatsApp Outbound ----
+app.post("/send-whatsapp", async (req,res)=>{
+  const { to, message } = req.body;
+  try{
+    const sms = await twilioClient.messages.create({
+      body: message,
+      from: "whatsapp:" + twilioPhone,
+      to: "whatsapp:" + to
+    });
+    res.json({ success:true, sid:sms.sid });
+  }catch(e){ res.status(500).json({ error:e.message }); }
+});
+
+// ---- SMS Inbound Webhook ----
+app.post("/sms", (req, res) => {
+  const incomingMsg = req.body.Body || "";
+  const reply = generateReply(incomingMsg);
+  const twiml = new twilio.twiml.MessagingResponse();
+  twiml.message(reply);
+  res.type("text/xml").send(twiml.toString());
+});
+
+// ---- WhatsApp Inbound Webhook ----
+app.post("/whatsapp", (req, res) => {
+  const incomingMsg = req.body.Body || "";
+  const reply = generateReply(incomingMsg);
+  const twiml = new twilio.twiml.MessagingResponse();
+  twiml.message(reply);
+  res.type("text/xml").send(twiml.toString());
+});
+
+// ---- Start Server ----
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, ()=> console.log("Server running on http://localhost:"+PORT));
+
+
+

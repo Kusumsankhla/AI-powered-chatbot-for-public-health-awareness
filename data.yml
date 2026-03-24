@@ -1,0 +1,36 @@
+version: "3.1"
+
+nlu:
+- intent: greet
+  examples: |
+    - hello
+    - namaskar
+    - namaste
+    - hi
+
+- intent: symptoms_query
+  examples: |
+    - I have fever
+    - मुझे बुखार है
+    - mote bukhaar achhi
+    - my child is coughing
+    - मेरे बच्चे को खांसी है
+    - pila khansi karuchhi
+
+- intent: preventive_measures
+  examples: |
+    - How to prevent malaria?
+    - मलेरिया से कैसे बचें?
+    - malaria ru kemiti bachiba?
+
+- intent: vaccination_schedule
+  examples: |
+    - What is the vaccination schedule?
+    - टीकाकरण की तारीख कब है?
+    - tika schedule kana?
+
+- intent: outbreak_alert
+  examples: |
+    - Are there any disease outbreaks?
+    - क्या कोई बीमारी फैली है?
+    - kona se roga chali achhi ki?

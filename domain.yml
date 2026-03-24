@@ -1,0 +1,24 @@
+version: "3.1"
+
+intents:
+  - greet
+  - symptoms_query
+  - preventive_measures
+  - vaccination_schedule
+  - outbreak_alert
+
+responses:
+  utter_greet:
+    - text: "Hello! नमस्ते! ନମସ୍କାର! How can I help you with health info?"
+
+  utter_symptoms_query:
+    - text: "It looks like you have symptoms. Drink water, rest, and if it lasts more than 2 days, visit a doctor."
+
+  utter_preventive_measures:
+    - text: "Preventive tip: Use mosquito nets, keep your surroundings clean, wash hands regularly."
+
+  utter_vaccination_schedule:
+    - text: "Vaccination schedule: Children should get vaccines at 6 weeks, 10 weeks, 14 weeks, and booster doses later."
+
+  utter_outbreak_alert:
+    - text: "⚠️ Alert: Recent Dengue cases in nearby areas. Use nets and avoid stagnant water."
